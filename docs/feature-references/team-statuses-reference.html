@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team Statuses — Pulse Feature Reference</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — three themes via [data-theme] on <html>.
+       In the real app, map --ps-* to whatever the codebase uses.
+       ========================================================================= */
+    :root {
+      --ps-bg:            #f6f5f2;
+      --ps-surface:       #ffffff;
+      --ps-surface-2:     #faf9f6;
+      --ps-text:          #1a1a1a;
+      --ps-text-dim:      #6b6b6b;
+      --ps-text-faint:    #a0a0a0;
+      --ps-border:        #e6e2da;
+      --ps-border-strong: #d3cdc0;
+      --ps-primary:       #1f3a5f;
+      --ps-primary-ink:   #ffffff;
+      --ps-accent:        #b98a3c;
+      --ps-danger:        #b23a3a;
+      --ps-success:       #2e7d5b;
+      --ps-card-from:     #ffffff;
+      --ps-card-to:       #f4efe6;
+      --ps-shadow:        0 1px 2px rgba(20,20,20,.05), 0 4px 20px rgba(20,20,20,.06);
+      --ps-shadow-lift:   0 8px 40px rgba(20,20,20,.14);
+      --ps-focus:         0 0 0 3px rgba(31,58,95,.22);
+      --ps-radius:        14px;
+      --ps-radius-sm:     8px;
+
+      /* dynamic — set inline in real app */
+      --feed-height:      40%;
+      --slide-duration:   8s;
+    }
+    :root[data-theme="dark"] {
+      --ps-bg:            #0e1116;
+      --ps-surface:       #171a21;
+      --ps-surface-2:     #1e222b;
+      --ps-text:          #ecebe7;
+      --ps-text-dim:      #9aa0ab;
+      --ps-text-faint:    #626772;
+      --ps-border:        #262a34;
+      --ps-border-strong: #333846;
+      --ps-primary:       #9ab8e0;
+      --ps-primary-ink:   #0e1116;
+      --ps-accent:        #e3b56a;
+      --ps-danger:        #e07373;
+      --ps-success:       #7fc9a6;
+      --ps-card-from:     #1c202a;
+      --ps-card-to:       #14171e;
+      --ps-shadow:        0 1px 2px rgba(0,0,0,.4), 0 4px 24px rgba(0,0,0,.5);
+      --ps-shadow-lift:   0 10px 44px rgba(0,0,0,.6);
+      --ps-focus:         0 0 0 3px rgba(154,184,224,.35);
+    }
+    :root[data-theme="contrast"] {
+      --ps-bg:            #000000;
+      --ps-surface:       #000000;
+      --ps-surface-2:     #0b0b0b;
+      --ps-text:          #ffffff;
+      --ps-text-dim:      #ffffff;
+      --ps-text-faint:    #d9d9d9;
+      --ps-border:        #ffffff;
+      --ps-border-strong: #ffffff;
+      --ps-primary:       #ffe14a;
+      --ps-primary-ink:   #000000;
+      --ps-accent:        #ffe14a;
+      --ps-danger:        #ff7a7a;
+      --ps-success:       #7cff9c;
+      --ps-card-from:     #000000;
+      --ps-card-to:       #000000;
+      --ps-shadow:        none;
+      --ps-shadow-lift:   none;
+      --ps-focus:         0 0 0 3px #ffe14a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      background: var(--ps-bg);
+      color: var(--ps-text);
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    ::selection { background: var(--ps-accent); color: #000; }
+
+    /* ================================ APP SHELL ============================= */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* -------- SIDEBAR (top 60% nav, bottom 40% status feed) ---------------- */
+    .sidebar {
+      background: var(--ps-surface);
+      border-right: 1px solid var(--ps-border);
+      display: grid;
+      grid-template-rows: calc(100% - var(--feed-height)) var(--feed-height);
+      min-height: 0;
+    }
+    .sidebar-nav {
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 8px 18px;
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--ps-primary);
+      color: var(--ps-primary-ink);
+      display: grid; place-items: center;
+      font-family: 'Fraunces'; font-style: italic; font-weight: 600; font-size: 18px;
+    }
+    .brand-name { font-weight: 600; letter-spacing: .2px; }
+    .brand-sub { font-size: 11px; color: var(--ps-text-dim); }
+
+    .nav-group-label {
+      font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--ps-text-faint); padding: 14px 10px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: var(--ps-radius-sm);
+      color: var(--ps-text); text-decoration: none;
+      border: none; background: transparent; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--ps-surface-2); }
+    .nav-item.active { background: var(--ps-surface-2); font-weight: 600; }
+    .nav-item .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ps-border-strong); }
+    .nav-item.active .dot { background: var(--ps-accent); }
+
+    /* -------- STATUS FEED ZONE (bottom 40%) -------------------------------- */
+    .feed-zone {
+      border-top: 1px solid var(--ps-border);
+      background: linear-gradient(180deg, var(--ps-surface) 0%, var(--ps-surface-2) 100%);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+    }
+    .feed-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px 6px;
+    }
+    .feed-title {
+      font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--ps-text-faint);
+    }
+    .feed-actions { display: flex; gap: 4px; }
+    .icon-btn {
+      width: 28px; height: 28px; border-radius: 6px;
+      background: transparent; border: 1px solid transparent;
+      color: var(--ps-text-dim);
+      display: grid; place-items: center;
+      transition: background .15s, color .15s;
+    }
+    .icon-btn:hover { background: var(--ps-surface-2); color: var(--ps-text); border-color: var(--ps-border); }
+    .icon-btn:focus-visible { outline: none; box-shadow: var(--ps-focus); }
+
+    .feed-body {
+      position: relative;
+      padding: 6px 14px 14px;
+      min-height: 0;
+    }
+    .feed-card {
+      position: absolute;
+      inset: 6px 14px 14px 14px;
+      border-radius: var(--ps-radius);
+      background: linear-gradient(160deg, var(--ps-card-from) 0%, var(--ps-card-to) 100%);
+      border: 1px solid var(--ps-border);
+      box-shadow: var(--ps-shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .35s ease, transform .35s ease, filter .2s;
+    }
+    .feed-card.is-active { opacity: 1; transform: translateY(0); }
+    .feed-zone.is-paused .feed-card.is-active { filter: saturate(.72) brightness(.98); }
+
+    .feed-empty {
+      position: absolute; inset: 14px;
+      border: 1px dashed var(--ps-border-strong);
+      border-radius: var(--ps-radius);
+      display: grid; place-items: center; text-align: center; padding: 20px;
+      color: var(--ps-text-dim);
+    }
+    .feed-empty strong { color: var(--ps-text); display: block; margin-bottom: 4px; font-weight: 600; }
+    .feed-empty button { margin-top: 10px; }
+
+    .card-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+    .team-chip {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px; letter-spacing: .08em;
+      padding: 3px 7px; border-radius: 999px;
+      background: var(--ps-primary); color: var(--ps-primary-ink);
+    }
+    .card-author {
+      font-size: 12px; color: var(--ps-text-dim);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .card-ago { margin-left: auto; font-size: 11px; color: var(--ps-text-faint); }
+
+    .card-body { padding: 4px 14px 10px; min-height: 0; overflow: hidden; }
+    .card-heading {
+      font-family: 'Fraunces'; font-weight: 500; font-style: italic;
+      font-size: 22px; line-height: 1.15;
+      color: var(--ps-text);
+      margin: 4px 0 6px;
+    }
+    .card-heading em { font-style: italic; color: var(--ps-accent); }
+    .card-message {
+      font-size: 13px; color: var(--ps-text-dim); line-height: 1.45;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-image {
+      display: block; width: 100%; height: 100%; object-fit: cover;
+    }
+    .card--asis { grid-template-rows: 1fr; padding: 0; position: relative; }
+    .card--asis .card-image-wrap {
+      position: absolute; inset: 0;
+      background: #000;
+    }
+    .card--asis .card-image { position: absolute; inset: 0; }
+    .card--asis .card-overlay {
+      position: absolute; left: 12px; bottom: 12px; right: 12px;
+      display: flex; align-items: center; gap: 8px;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,.6);
+    }
+    .card--asis .team-chip { background: rgba(0,0,0,.6); color: #fff; }
+    .card--asis .card-author { color: rgba(255,255,255,.9); }
+
+    .card-foot {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; border-top: 1px solid var(--ps-border);
+      background: color-mix(in oklab, var(--ps-surface) 92%, transparent);
+    }
+    .watchers-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 999px;
+      background: transparent; border: 1px solid var(--ps-border);
+      color: var(--ps-text-dim); font-size: 12px;
+    }
+    .watchers-btn:hover { color: var(--ps-text); border-color: var(--ps-border-strong); }
+    .watchers-btn svg { width: 13px; height: 13px; }
+    .card-foot .spacer { flex: 1; }
+    .del-btn { color: var(--ps-danger); font-size: 11px; background: none; border: none; padding: 4px; }
+
+    /* Progress pips (one per active status). Filled portion animates via CSS var. */
+    .pips { display: flex; gap: 3px; padding: 0 14px 6px; }
+    .pip {
+      flex: 1; height: 2px; border-radius: 2px;
+      background: var(--ps-border);
+      overflow: hidden;
+      position: relative;
+    }
+    .pip::after {
+      content: ''; display: block; height: 100%;
+      background: var(--ps-accent);
+      width: var(--pip-fill, 0%);
+      transition: width .1s linear;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pip::after { transition: none; }
+      .feed-card { transition: opacity .01s, transform .01s; transform: none; }
+    }
+
+    /* ================================ MAIN AREA ============================= */
+    .main {
+      overflow-y: auto;
+      padding: 24px 32px 60px;
+    }
+    .topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--ps-border);
+      margin-bottom: 24px;
+    }
+    .breadcrumb { color: var(--ps-text-dim); font-size: 13px; }
+    .breadcrumb strong { color: var(--ps-text); }
+    .topbar .spacer { flex: 1; }
+    .theme-picker {
+      display: inline-flex; padding: 3px; gap: 2px;
+      background: var(--ps-surface-2); border: 1px solid var(--ps-border);
+      border-radius: 999px;
+    }
+    .theme-picker button {
+      padding: 4px 10px; border-radius: 999px;
+      border: none; background: transparent; font-size: 12px;
+      color: var(--ps-text-dim);
+    }
+    .theme-picker button[aria-pressed="true"] { background: var(--ps-primary); color: var(--ps-primary-ink); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: var(--ps-radius-sm);
+      border: 1px solid var(--ps-border); background: var(--ps-surface); color: var(--ps-text);
+      font-weight: 500;
+    }
+    .btn:hover { border-color: var(--ps-border-strong); }
+    .btn-primary { background: var(--ps-primary); color: var(--ps-primary-ink); border-color: transparent; }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-primary[disabled] { opacity: .5; cursor: not-allowed; }
+    .btn-danger { color: var(--ps-danger); border-color: var(--ps-border); background: var(--ps-surface); }
+
+    /* ================================ SETTINGS PAGE ========================= */
+    .page-title {
+      font-family: 'Fraunces'; font-weight: 600; font-style: italic;
+      font-size: 30px; margin: 0 0 4px;
+    }
+    .page-sub { color: var(--ps-text-dim); margin: 0 0 24px; }
+
+    .settings-section {
+      background: var(--ps-surface); border: 1px solid var(--ps-border);
+      border-radius: var(--ps-radius); padding: 20px 22px;
+      margin-bottom: 16px; max-width: 780px;
+      box-shadow: var(--ps-shadow);
+    }
+    .section-title {
+      font-size: 15px; font-weight: 600; margin: 0 0 4px;
+    }
+    .section-desc { color: var(--ps-text-dim); font-size: 13px; margin: 0 0 18px; }
+
+    .setting-row {
+      display: grid; grid-template-columns: 1fr auto;
+      align-items: center; gap: 16px;
+      padding: 12px 0; border-top: 1px solid var(--ps-border);
+    }
+    .setting-row:first-of-type { border-top: none; padding-top: 0; }
+    .setting-label { font-weight: 500; }
+    .setting-hint { font-size: 12px; color: var(--ps-text-dim); margin-top: 2px; }
+
+    /* Segmented */
+    .segmented {
+      display: inline-flex; padding: 3px; gap: 2px;
+      background: var(--ps-surface-2); border: 1px solid var(--ps-border);
+      border-radius: 999px;
+    }
+    .segmented button {
+      padding: 5px 12px; border-radius: 999px; border: none;
+      background: transparent; color: var(--ps-text-dim); font-size: 12px; font-weight: 500;
+    }
+    .segmented button[aria-pressed="true"] { background: var(--ps-primary); color: var(--ps-primary-ink); }
+
+    /* Switch */
+    .switch { position: relative; width: 38px; height: 22px; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+    .switch-track {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: var(--ps-border-strong); transition: background .18s;
+    }
+    .switch-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 999px;
+      background: #fff; transition: transform .18s;
+    }
+    .switch input:checked ~ .switch-track { background: var(--ps-primary); }
+    .switch input:checked ~ .switch-thumb { transform: translateX(16px); }
+    .switch input:focus-visible ~ .switch-track { box-shadow: var(--ps-focus); }
+
+    /* Chip multiselect */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--ps-border); background: var(--ps-surface);
+      font-size: 12px; color: var(--ps-text-dim);
+    }
+    .chip[aria-pressed="true"] { background: var(--ps-primary); color: var(--ps-primary-ink); border-color: transparent; }
+
+    .save-indicator {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--ps-success);
+      opacity: 0; transition: opacity .3s;
+    }
+    .save-indicator.show { opacity: 1; }
+
+    /* ================================ MODAL ================================= */
+    .modal-scrim {
+      position: fixed; inset: 0; background: rgba(0,0,0,.42);
+      display: none; z-index: 40;
+      align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-scrim[open] { display: flex; }
+    .modal {
+      background: var(--ps-surface);
+      border: 1px solid var(--ps-border);
+      border-radius: var(--ps-radius);
+      box-shadow: var(--ps-shadow-lift);
+      max-width: 960px; width: 100%;
+      max-height: 90vh; overflow: hidden;
+      display: grid; grid-template-rows: auto 1fr auto;
+    }
+    .modal-head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; border-bottom: 1px solid var(--ps-border);
+    }
+    .modal-title { font-size: 15px; font-weight: 600; }
+    .modal-head .spacer { flex: 1; }
+    .modal-body { overflow-y: auto; }
+    .modal-foot {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 20px; border-top: 1px solid var(--ps-border);
+      background: var(--ps-surface-2);
+    }
+    .modal-foot .spacer { flex: 1; }
+
+    /* Composer */
+    .composer-body { display: grid; grid-template-columns: 1fr 340px; min-height: 460px; }
+    .composer-form { padding: 20px; overflow-y: auto; }
+    .composer-preview {
+      background: var(--ps-surface-2); border-left: 1px solid var(--ps-border);
+      padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .preview-label {
+      font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ps-text-faint);
+      align-self: flex-start;
+    }
+    .preview-frame {
+      width: 260px; height: 300px; border-radius: var(--ps-radius);
+      background: linear-gradient(160deg, var(--ps-card-from) 0%, var(--ps-card-to) 100%);
+      border: 1px solid var(--ps-border);
+      box-shadow: var(--ps-shadow);
+      overflow: hidden;
+      position: relative;
+      display: grid; grid-template-rows: auto 1fr auto;
+    }
+    .mode-tabs {
+      display: inline-flex; padding: 3px; gap: 2px;
+      background: var(--ps-surface-2); border: 1px solid var(--ps-border);
+      border-radius: 999px; margin-bottom: 16px;
+    }
+    .mode-tabs button {
+      padding: 5px 14px; border-radius: 999px; border: none;
+      background: transparent; color: var(--ps-text-dim); font-size: 13px; font-weight: 500;
+    }
+    .mode-tabs button[aria-pressed="true"] { background: var(--ps-primary); color: var(--ps-primary-ink); }
+
+    .field { margin-bottom: 14px; }
+    .field-label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 12px; color: var(--ps-text-dim); margin-bottom: 6px;
+    }
+    .field-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+    .field input[type="text"],
+    .field textarea {
+      width: 100%; padding: 9px 12px;
+      background: var(--ps-surface); color: var(--ps-text);
+      border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm);
+      font: inherit;
+    }
+    .field textarea { min-height: 72px; resize: vertical; }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--ps-primary); box-shadow: var(--ps-focus); }
+    .field-hint { font-size: 11px; color: var(--ps-text-faint); margin-top: 4px; }
+
+    .team-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .team-chips .chip { cursor: pointer; }
+
+    .upload-zone {
+      border: 1px dashed var(--ps-border-strong);
+      border-radius: var(--ps-radius-sm);
+      padding: 22px; text-align: center;
+      color: var(--ps-text-dim); font-size: 13px;
+      cursor: pointer;
+    }
+    .upload-zone.has-image { padding: 0; border-style: solid; overflow: hidden; }
+    .upload-zone.has-image img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
+    .upload-tools {
+      display: flex; gap: 8px; padding: 8px 10px;
+      background: var(--ps-surface-2); border-top: 1px solid var(--ps-border);
+    }
+
+    /* Watchers */
+    .watchers-body { padding: 6px 8px 12px; max-height: 60vh; overflow-y: auto; }
+    .watcher-row {
+      display: grid; grid-template-columns: 32px 1fr auto;
+      gap: 10px; align-items: center;
+      padding: 8px 12px; border-radius: var(--ps-radius-sm);
+    }
+    .watcher-row:hover { background: var(--ps-surface-2); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 999px;
+      background: var(--ps-primary); color: var(--ps-primary-ink);
+      display: grid; place-items: center;
+      font-weight: 600; font-size: 12px;
+    }
+    .watcher-name { font-weight: 500; }
+    .watcher-team { font-size: 11px; color: var(--ps-text-dim); }
+    .watcher-time { font-size: 11px; color: var(--ps-text-faint); font-family: 'JetBrains Mono', monospace; }
+
+    .privacy-note {
+      display: flex; gap: 10px; align-items: center;
+      padding: 12px 16px; margin: 8px; border-radius: var(--ps-radius-sm);
+      background: var(--ps-surface-2); color: var(--ps-text-dim);
+      font-size: 12px;
+    }
+    .privacy-note svg { flex-shrink: 0; }
+    .watchers-count-only {
+      padding: 28px 20px; text-align: center;
+    }
+    .watchers-count-only .big {
+      font-family: 'Fraunces'; font-style: italic; font-weight: 500;
+      font-size: 44px; color: var(--ps-text);
+    }
+    .watchers-count-only .sub { color: var(--ps-text-dim); font-size: 13px; margin-top: 6px; }
+
+    /* Full-view status modal */
+    .fullview { max-width: 560px; }
+    .fullview-body { padding: 0; }
+    .fullview .card-heading { font-size: 30px; padding: 0 24px; margin-top: 20px; }
+    .fullview .card-message { padding: 0 24px 20px; -webkit-line-clamp: unset; font-size: 15px; margin-top: 8px; }
+    .fullview .card-image { width: 100%; max-height: 340px; }
+    .fullview .card-top { padding: 16px 24px 0; }
+
+    /* Utility */
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .kbd {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      padding: 2px 5px; border-radius: 4px;
+      background: var(--ps-surface-2); border: 1px solid var(--ps-border);
+      color: var(--ps-text-dim);
+    }
+
+    /* Responsive: keep the mockup usable at small widths for reviewers */
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+      .sidebar { display: none; }
+      .composer-body { grid-template-columns: 1fr; }
+      .composer-preview { border-left: none; border-top: 1px solid var(--ps-border); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside class="sidebar" aria-label="Primary navigation and team statuses">
+
+    <!-- TOP 60%: existing nav — untouched by this feature -->
+    <nav class="sidebar-nav" aria-label="Primary">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <div class="brand-name">Pulse</div>
+          <div class="brand-sub">Finvasia Group</div>
+        </div>
+      </div>
+
+      <div class="nav-group-label">Workspace</div>
+      <button class="nav-item active"><span class="dot"></span> Dashboard</button>
+      <button class="nav-item"><span class="dot"></span> Projects</button>
+      <button class="nav-item"><span class="dot"></span> Tasks</button>
+      <button class="nav-item"><span class="dot"></span> Docs</button>
+
+      <div class="nav-group-label">People</div>
+      <button class="nav-item"><span class="dot"></span> Directory</button>
+      <button class="nav-item"><span class="dot"></span> Teams</button>
+
+      <div class="nav-group-label">Admin</div>
+      <button class="nav-item"><span class="dot"></span> System Config</button>
+      <button class="nav-item"><span class="dot"></span> Audit Log</button>
+    </nav>
+
+    <!-- BOTTOM 40%: NEW status feed zone -->
+    <section class="feed-zone" id="feedZone" aria-label="Team status feed">
+      <div class="feed-head">
+        <span class="feed-title">Team Statuses</span>
+        <div class="feed-actions">
+          <button class="icon-btn" id="btnOpenComposer" title="Post a status" aria-label="Post a status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="icon-btn" id="btnOpenSettings" title="Feed settings" aria-label="Feed settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pips" id="pips"></div>
+      <div class="feed-body" id="feedBody">
+        <!-- cards injected -->
+      </div>
+    </section>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="breadcrumb">
+        System Config › My Settings › <strong>Profile</strong>
+      </div>
+      <div class="spacer"></div>
+
+      <span class="save-indicator" id="saveIndicator">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Saved
+      </span>
+
+      <div class="theme-picker" role="group" aria-label="Theme (demo only — real app inherits)">
+        <button data-theme-set="light" aria-pressed="true">Light</button>
+        <button data-theme-set="dark" aria-pressed="false">Dark</button>
+        <button data-theme-set="contrast" aria-pressed="false">Contrast</button>
+      </div>
+    </div>
+
+    <h1 class="page-title">Profile</h1>
+    <p class="page-sub">Personal information and preferences that apply across Pulse.</p>
+
+    <!-- ==================== STATUS FEED PREFERENCES ==================== -->
+    <section class="settings-section" aria-labelledby="s-status-title">
+      <h2 class="section-title" id="s-status-title">Status feed preferences</h2>
+      <p class="section-desc">Controls the rotating team status feed in the bottom of your sidebar.</p>
+
+      <!-- DISPLAY -->
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Show status feed</div>
+          <div class="setting-hint">Hide the feed entirely if you don't want it in your sidebar.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setEnabled" checked>
+          <span class="switch-track"></span>
+          <span class="switch-thumb"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Feed size</div>
+          <div class="setting-hint">Portion of sidebar height used by the feed.</div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Feed size" id="segFeedSize">
+          <button data-val="30">30%</button>
+          <button data-val="40" aria-pressed="true">40%</button>
+          <button data-val="50">50%</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Rotation speed</div>
+          <div class="setting-hint">How long each status stays on screen.</div>
+        </div>
+        <div class="segmented" role="radiogroup" aria-label="Rotation speed" id="segSpeed">
+          <button data-val="5">5s</button>
+          <button data-val="8" aria-pressed="true">8s</button>
+          <button data-val="14">14s</button>
+        </div>
+      </div>
+
+      <!-- PRIVACY -->
+      <div class="setting-row" style="border-top-color: var(--ps-border-strong);">
+        <div>
+          <div class="setting-label">Track my views</div>
+          <div class="setting-hint">When on, authors can see your name in their watcher list. When off, you view anonymously — nothing is recorded.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setTrack" checked>
+          <span class="switch-track"></span>
+          <span class="switch-thumb"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Notify me about new statuses</div>
+          <div class="setting-hint">Not wired up in v1 — kept here for forward-compat.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="setNotify">
+          <span class="switch-track"></span>
+          <span class="switch-thumb"></span>
+        </label>
+      </div>
+
+      <!-- FILTER -->
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Mute teams</div>
+          <div class="setting-hint">Statuses from muted teams won't appear in your feed.</div>
+        </div>
+        <div class="chips" id="muteChips" role="group" aria-label="Mute teams">
+          <button class="chip" data-team="ENGINEERING">Engineering</button>
+          <button class="chip" data-team="PRODUCT">Product</button>
+          <button class="chip" data-team="DESIGN">Design</button>
+          <button class="chip" data-team="HR">HR</button>
+          <button class="chip" data-team="FINANCE">Finance</button>
+          <button class="chip" data-team="OPS">Ops</button>
+        </div>
+      </div>
+    </section>
+
+    <div style="max-width:780px; color: var(--ps-text-faint); font-size: 12px; padding: 4px 4px;">
+      Tip: press <span class="kbd">N</span> anywhere to open the composer. Reduced-motion is respected automatically.
+    </div>
+  </main>
+</div>
+
+<!-- ============================ COMPOSER MODAL ============================ -->
+<div class="modal-scrim" id="composerScrim" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="composerTitle">Post a team status</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" data-close="composerScrim" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body composer-body">
+      <div class="composer-form">
+        <div class="mode-tabs" role="tablist" id="modeTabs">
+          <button role="tab" data-mode="standard" aria-pressed="true">Standard</button>
+          <button role="tab" data-mode="asis" aria-pressed="false">Post as-is</button>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span>Team</span></div>
+          <div class="team-chips" id="teamChips">
+            <button class="chip" data-team="ENGINEERING" aria-pressed="true">Engineering</button>
+            <button class="chip" data-team="PRODUCT">Product</button>
+            <button class="chip" data-team="DESIGN">Design</button>
+            <button class="chip" data-team="HR">HR</button>
+            <button class="chip" data-team="FINANCE">Finance</button>
+            <button class="chip" data-team="OPS">Ops</button>
+          </div>
+        </div>
+
+        <div class="field" data-standard-only>
+          <div class="field-label">
+            <span>Heading</span>
+            <span class="field-count"><span id="cHead">0</span>/80</span>
+          </div>
+          <input type="text" id="fHeading" maxlength="80" placeholder="Ship day is *tomorrow*" autocomplete="off">
+          <div class="field-hint">Wrap one accent word in <span class="kbd">*asterisks*</span> for italic accent. No other markdown.</div>
+        </div>
+
+        <div class="field" data-standard-only>
+          <div class="field-label">
+            <span>Message (optional)</span>
+            <span class="field-count"><span id="cMsg">0</span>/200</span>
+          </div>
+          <textarea id="fMessage" maxlength="200" placeholder="Freeze at 5pm IST. Deploy window opens 9am tomorrow."></textarea>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><span id="imgLabel">Image (optional)</span></div>
+          <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Upload image">
+            <span id="uploadHint">Drag &amp; drop or click to upload — PNG/JPG, up to 4MB</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-preview">
+        <span class="preview-label">Live preview</span>
+        <div class="preview-frame" id="previewFrame">
+          <!-- injected -->
+        </div>
+        <div style="font-size: 11px; color: var(--ps-text-faint); text-align:center;">
+          This is exactly how your status will look in everyone's sidebar.
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <div class="spacer"></div>
+      <button class="btn" data-close="composerScrim">Cancel</button>
+      <button class="btn btn-primary" id="btnPost" disabled>Post to feed</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ WATCHERS MODAL ============================ -->
+<div class="modal-scrim" id="watchersScrim" role="dialog" aria-modal="true" aria-labelledby="watchersTitle">
+  <div class="modal" style="max-width: 460px;">
+    <div class="modal-head">
+      <div class="modal-title" id="watchersTitle">Watchers</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" data-close="watchersScrim" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body watchers-body" id="watchersBody">
+      <!-- injected -->
+    </div>
+    <div class="modal-foot">
+      <div id="watchersFoot" style="font-size:12px; color: var(--ps-text-dim);"></div>
+      <div class="spacer"></div>
+      <button class="btn" data-close="watchersScrim">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ FULL-VIEW MODAL ============================ -->
+<div class="modal-scrim" id="fullScrim" role="dialog" aria-modal="true" aria-labelledby="fullTitle">
+  <div class="modal fullview">
+    <div class="modal-head">
+      <div class="modal-title" id="fullTitle">Status</div>
+      <div class="spacer"></div>
+      <button class="icon-btn" data-close="fullScrim" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body fullview-body" id="fullBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   TEAM STATUSES — reference behaviour.
+   This is a demo. Timestamps are simulated. All state is in-memory.
+   Real app must implement the API endpoints listed in the spec.
+   ========================================================================= */
+
+const CURRENT_USER = { id: 'u_me', name: 'Amrinder Benipal', team: 'ENGINEERING' };
+
+// ---- Seed data ---------------------------------------------------------
+const now = Date.now();
+const mins = m => now - m * 60000;
+let statuses = [
+  {
+    id: 's1', author_id: 'u1', author_name: 'Priya Sharma', team: 'ENGINEERING',
+    mode: 'standard',
+    heading: 'Ship day is *tomorrow*',
+    message: 'Freeze at 5pm IST. Deploy window opens 9am tomorrow. Reach out on #release if you need an exception.',
+    image_url: null, posted_at: mins(23),
+    viewers: [
+      { id: 'u3', name: 'Ankit Rao', team: 'PRODUCT', at: mins(20) },
+      { id: 'u4', name: 'Meera Kapoor', team: 'DESIGN', at: mins(15) },
+      { id: 'u5', name: 'Rahul Nair', team: 'ENGINEERING', at: mins(10) },
+    ],
+  },
+  {
+    id: 's2', author_id: 'u_me', author_name: 'Amrinder Benipal', team: 'ENGINEERING',
+    mode: 'standard',
+    heading: 'Onboarding *Kavya* today',
+    message: 'New engineer joining backend team. Please say hi in #general.',
+    image_url: null, posted_at: mins(120),
+    viewers: [
+      { id: 'u1', name: 'Priya Sharma', team: 'ENGINEERING', at: mins(100) },
+      { id: 'u2', name: 'Divya Iyer', team: 'HR', at: mins(90) },
+      { id: 'u3', name: 'Ankit Rao', team: 'PRODUCT', at: mins(85) },
+      { id: 'u4', name: 'Meera Kapoor', team: 'DESIGN', at: mins(60) },
+      { id: 'u6', name: 'Sanjay Bhatt', team: 'FINANCE', at: mins(45) },
+    ],
+  },
+  {
+    id: 's3', author_id: 'u2', author_name: 'Divya Iyer', team: 'HR',
+    mode: 'asis',
+    heading: null, message: null,
+    image_url: 'https://images.unsplash.com/photo-1559163499-413811fb2344?w=800&q=60',
+    posted_at: mins(240),
+    viewers: [
+      { id: 'u1', name: 'Priya Sharma', team: 'ENGINEERING', at: mins(230) },
+      { id: 'u4', name: 'Meera Kapoor', team: 'DESIGN', at: mins(210) },
+    ],
+  },
+];
+
+// ---- User settings (client-side mirror) --------------------------------
+let settings = {
+  enabled: true,
+  feed_height_pct: 40,
+  rotation_speed_s: 8,
+  track_views: true,
+  notify: false,
+  muted_teams: [],
+};
+
+// ---- Helpers -----------------------------------------------------------
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function sanitizeHeading(raw) {
+  if (!raw) return '';
+  const trimmed = raw.slice(0, 80);
+  const escaped = trimmed.replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+  // *word* -> <em>word</em> (only the first pair, single word only)
+  return escaped.replace(/\*([^*<>\s][^*<>]{0,40}[^*<>\s]|\S)\*/, '<em>$1</em>');
+}
+function sanitizeMessage(raw) {
+  if (!raw) return '';
+  return raw.slice(0, 200).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+function isActive(s) {
+  if (s.deleted) return false;
+  return (Date.now() - s.posted_at) < 24 * 3600 * 1000;
+}
+function initials(name) {
+  return name.split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
+}
+
+// ---- Feed state --------------------------------------------------------
+let feedIndex = 0;
+let rotationTimer = null;
+let viewTimer = null;
+let paused = false;
+let slideStart = 0;
+let pipRafId = null;
+
+function visibleFeed() {
+  return statuses.filter(s =>
+    isActive(s) && !settings.muted_teams.includes(s.team)
+  );
+}
+
+function renderFeed() {
+  const body = $('#feedBody');
+  const pips = $('#pips');
+  body.innerHTML = '';
+  pips.innerHTML = '';
+
+  if (!settings.enabled) { $('#feedZone').style.display = 'none'; return; }
+  $('#feedZone').style.display = '';
+
+  const feed = visibleFeed();
+  if (feed.length === 0) {
+    body.innerHTML = `
+      <div class="feed-empty">
+        <div>
+          <strong>No team updates right now.</strong>
+          Be the first to post one.
+          <div><button class="btn btn-primary" onclick="openComposer()">Post a status</button></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (feedIndex >= feed.length) feedIndex = 0;
+
+  feed.forEach((s, i) => {
+    body.appendChild(renderCard(s, i === feedIndex));
+    const pip = document.createElement('div');
+    pip.className = 'pip';
+    if (i < feedIndex) pip.style.setProperty('--pip-fill', '100%');
+    pips.appendChild(pip);
+  });
+
+  slideStart = performance.now();
+  animatePip();
+  scheduleView(feed[feedIndex]);
+}
+
+function renderCard(s, active) {
+  const el = document.createElement('article');
+  el.className = 'feed-card' + (active ? ' is-active' : '') + (s.mode === 'asis' ? ' card--asis' : '');
+  el.setAttribute('data-id', s.id);
+  const canDelete = s.author_id === CURRENT_USER.id;
+
+  if (s.mode === 'asis') {
+    el.innerHTML = `
+      <div class="card-image-wrap">
+        <img class="card-image" src="${s.image_url}" alt="">
+        <div class="card-overlay">
+          <span class="team-chip">${s.team}</span>
+          <span class="card-author">${s.author_name}</span>
+        </div>
+      </div>`;
+  } else {
+    el.innerHTML = `
+      <div class="card-top">
+        <span class="team-chip">${s.team}</span>
+        <span class="card-author">${s.author_name}</span>
+        <span class="card-ago">${timeAgo(s.posted_at)}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-heading">${sanitizeHeading(s.heading)}</div>
+        ${s.message ? `<div class="card-message">${sanitizeMessage(s.message)}</div>` : ''}
+        ${s.image_url ? `<img class="card-image" style="margin-top:8px; max-height:80px; object-fit:cover; border-radius:8px" src="${s.image_url}" alt="">` : ''}
+      </div>
+      <div class="card-foot">
+        <button class="watchers-btn" data-action="watchers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          ${s.viewers.length}
+        </button>
+        <div class="spacer"></div>
+        ${canDelete ? '<button class="del-btn" data-action="delete">Delete</button>' : ''}
+      </div>`;
+  }
+  el.addEventListener('click', ev => {
+    const action = ev.target.closest('[data-action]')?.dataset.action;
+    if (action === 'watchers') { ev.stopPropagation(); openWatchers(s); return; }
+    if (action === 'delete') { ev.stopPropagation(); deleteStatus(s.id); return; }
+    openFullView(s);
+  });
+  return el;
+}
+
+function animatePip() {
+  cancelAnimationFrame(pipRafId);
+  const durationMs = settings.rotation_speed_s * 1000;
+  const pipEls = $$('.pip');
+  function tick() {
+    if (paused) { pipRafId = requestAnimationFrame(tick); return; }
+    const elapsed = performance.now() - slideStart;
+    const pct = Math.min(100, (elapsed / durationMs) * 100);
+    if (pipEls[feedIndex]) pipEls[feedIndex].style.setProperty('--pip-fill', pct + '%');
+    if (elapsed >= durationMs) { advance(); return; }
+    pipRafId = requestAnimationFrame(tick);
+  }
+  if (reducedMotion) {
+    rotationTimer = setTimeout(() => { if (!paused) advance(); }, durationMs);
+  } else {
+    pipRafId = requestAnimationFrame(tick);
+  }
+}
+
+function advance() {
+  clearTimeout(rotationTimer);
+  cancelAnimationFrame(pipRafId);
+  clearTimeout(viewTimer);
+  const feed = visibleFeed();
+  if (feed.length === 0) return;
+  feedIndex = (feedIndex + 1) % feed.length;
+  renderFeed();
+}
+
+function scheduleView(status) {
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => {
+    if (paused) return;
+    if (!settings.track_views) return;
+    if (status.author_id === CURRENT_USER.id) return;
+    if (status.viewers.some(v => v.id === CURRENT_USER.id)) return;
+    status.viewers.push({
+      id: CURRENT_USER.id, name: CURRENT_USER.name, team: CURRENT_USER.team, at: Date.now()
+    });
+    const card = document.querySelector(`.feed-card[data-id="${status.id}"] .watchers-btn`);
+    if (card) card.lastChild.textContent = ` ${status.viewers.length}`;
+  }, 2000);
+}
+
+// ---- Hover pause -------------------------------------------------------
+const feedZone = $('#feedZone');
+feedZone.addEventListener('mouseenter', () => { paused = true; feedZone.classList.add('is-paused'); });
+feedZone.addEventListener('mouseleave', () => { paused = false; feedZone.classList.remove('is-paused'); });
+
+// ---- Composer ----------------------------------------------------------
+let composer = {
+  mode: 'standard',
+  team: CURRENT_USER.team,
+  heading: '',
+  message: '',
+  image_url: null,
+};
+
+function openComposer() {
+  composer = { mode: 'standard', team: CURRENT_USER.team, heading: '', message: '', image_url: null };
+  $('#fHeading').value = '';
+  $('#fMessage').value = '';
+  $('#cHead').textContent = '0';
+  $('#cMsg').textContent = '0';
+  $('#uploadZone').classList.remove('has-image');
+  $('#uploadZone').innerHTML = `<span id="uploadHint">Drag &amp; drop or click to upload — PNG/JPG, up to 4MB</span>`;
+  syncModeUI();
+  renderPreview();
+  openModal('composerScrim');
+  setTimeout(() => $('#fHeading').focus(), 30);
+}
+window.openComposer = openComposer;
+
+function syncModeUI() {
+  $$('#modeTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === composer.mode));
+  $$('#teamChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.team === composer.team));
+  const standardOnly = $$('[data-standard-only]');
+  standardOnly.forEach(el => el.style.display = composer.mode === 'standard' ? '' : 'none');
+  $('#imgLabel').textContent = composer.mode === 'asis' ? 'Image (required)' : 'Image (optional)';
+  updatePostEnabled();
+}
+
+function updatePostEnabled() {
+  const ok = composer.mode === 'standard'
+    ? !!composer.heading.trim()
+    : !!composer.image_url;
+  $('#btnPost').disabled = !ok;
+}
+
+function renderPreview() {
+  const s = {
+    id: 'preview', author_id: CURRENT_USER.id, author_name: CURRENT_USER.name,
+    team: composer.team, mode: composer.mode,
+    heading: composer.heading || (composer.mode === 'standard' ? 'Your heading appears here' : ''),
+    message: composer.message,
+    image_url: composer.image_url,
+    posted_at: Date.now(), viewers: [],
+  };
+  $('#previewFrame').innerHTML = '';
+  const card = renderCard(s, true);
+  card.classList.add('is-active');
+  card.style.position = 'static';
+  card.style.height = '100%';
+  card.style.transform = 'none';
+  card.style.opacity = '1';
+  $('#previewFrame').appendChild(card);
+}
+
+$('#modeTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  composer.mode = b.dataset.mode;
+  syncModeUI(); renderPreview();
+});
+$('#teamChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  composer.team = b.dataset.team;
+  syncModeUI(); renderPreview();
+});
+$('#fHeading').addEventListener('input', e => {
+  composer.heading = e.target.value;
+  $('#cHead').textContent = e.target.value.length;
+  updatePostEnabled(); renderPreview();
+});
+$('#fMessage').addEventListener('input', e => {
+  composer.message = e.target.value;
+  $('#cMsg').textContent = e.target.value.length;
+  renderPreview();
+});
+
+function handleUpload(file) {
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) { alert('Image too large (max 4MB)'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    composer.image_url = reader.result;
+    const z = $('#uploadZone');
+    z.classList.add('has-image');
+    z.innerHTML = `
+      <img src="${composer.image_url}" alt="">
+      <div class="upload-tools">
+        <button class="btn" type="button" id="btnReplace">Replace</button>
+        <button class="btn btn-danger" type="button" id="btnRemoveImg">Remove</button>
+      </div>`;
+    $('#btnReplace').onclick = ev => { ev.stopPropagation(); pickFile(); };
+    $('#btnRemoveImg').onclick = ev => {
+      ev.stopPropagation();
+      composer.image_url = null;
+      z.classList.remove('has-image');
+      z.innerHTML = `<span>Drag &amp; drop or click to upload — PNG/JPG, up to 4MB</span>`;
+      updatePostEnabled(); renderPreview();
+    };
+    updatePostEnabled(); renderPreview();
+  };
+  reader.readAsDataURL(file);
+}
+function pickFile() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/png,image/jpeg';
+  input.onchange = () => handleUpload(input.files[0]);
+  input.click();
+}
+$('#uploadZone').addEventListener('click', pickFile);
+$('#uploadZone').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile(); }});
+$('#uploadZone').addEventListener('dragover', e => { e.preventDefault(); $('#uploadZone').style.borderColor = 'var(--ps-primary)'; });
+$('#uploadZone').addEventListener('dragleave', () => { $('#uploadZone').style.borderColor = ''; });
+$('#uploadZone').addEventListener('drop', e => {
+  e.preventDefault(); $('#uploadZone').style.borderColor = '';
+  handleUpload(e.dataTransfer.files[0]);
+});
+
+$('#btnPost').addEventListener('click', () => {
+  const status = {
+    id: 's_' + Math.random().toString(36).slice(2, 8),
+    author_id: CURRENT_USER.id, author_name: CURRENT_USER.name,
+    team: composer.team, mode: composer.mode,
+    heading: composer.mode === 'standard' ? composer.heading : null,
+    message: composer.mode === 'standard' ? composer.message : null,
+    image_url: composer.image_url,
+    posted_at: Date.now(), viewers: [],
+  };
+  statuses.unshift(status);
+  feedIndex = 0;
+  closeModal('composerScrim');
+  renderFeed();
+});
+
+// ---- Watchers modal ----------------------------------------------------
+function openWatchers(s) {
+  const body = $('#watchersBody');
+  const foot = $('#watchersFoot');
+  const isAuthor = s.author_id === CURRENT_USER.id;
+  if (isAuthor) {
+    if (s.viewers.length === 0) {
+      body.innerHTML = `<div class="watchers-count-only"><div class="big">0</div><div class="sub">No one has viewed this yet.</div></div>`;
+    } else {
+      body.innerHTML = s.viewers.slice().sort((a, b) => b.at - a.at).map(v => `
+        <div class="watcher-row">
+          <div class="avatar">${initials(v.name)}</div>
+          <div>
+            <div class="watcher-name">${v.name}</div>
+            <div class="watcher-team">${v.team}</div>
+          </div>
+          <div class="watcher-time">${timeAgo(v.at)}</div>
+        </div>`).join('') + `
+        <div class="privacy-note">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Names shown only to you. Everyone else sees the count.
+        </div>`;
+    }
+    foot.textContent = `${s.viewers.length} of ~48 in workspace`;
+  } else {
+    body.innerHTML = `
+      <div class="watchers-count-only">
+        <div class="big">${s.viewers.length}</div>
+        <div class="sub">people viewed this status.</div>
+      </div>
+      <div class="privacy-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Detailed list is visible only to the author.
+      </div>`;
+    foot.textContent = '';
+  }
+  openModal('watchersScrim');
+}
+
+// ---- Full-view modal ---------------------------------------------------
+function openFullView(s) {
+  const body = $('#fullBody');
+  if (s.mode === 'asis') {
+    body.innerHTML = `
+      <img class="card-image" src="${s.image_url}" alt="">
+      <div class="card-top">
+        <span class="team-chip">${s.team}</span>
+        <span class="card-author">${s.author_name}</span>
+        <span class="card-ago">${timeAgo(s.posted_at)}</span>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="card-top">
+        <span class="team-chip">${s.team}</span>
+        <span class="card-author">${s.author_name}</span>
+        <span class="card-ago">${timeAgo(s.posted_at)}</span>
+      </div>
+      <div class="card-heading">${sanitizeHeading(s.heading)}</div>
+      ${s.image_url ? `<img class="card-image" src="${s.image_url}" alt="">` : ''}
+      ${s.message ? `<div class="card-message">${sanitizeMessage(s.message)}</div>` : ''}`;
+  }
+  openModal('fullScrim');
+}
+
+// ---- Delete ------------------------------------------------------------
+function deleteStatus(id) {
+  const s = statuses.find(x => x.id === id);
+  if (!s || s.author_id !== CURRENT_USER.id) return;
+  if (!confirm('Delete this status?')) return;
+  s.deleted = true;
+  renderFeed();
+}
+
+// ---- Modals ------------------------------------------------------------
+function openModal(id) {
+  $('#' + id).setAttribute('open', '');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  $('#' + id).removeAttribute('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', e => {
+  const closeId = e.target.closest('[data-close]')?.dataset.close;
+  if (closeId) closeModal(closeId);
+});
+$$('.modal-scrim').forEach(scrim => {
+  scrim.addEventListener('click', e => { if (e.target === scrim) closeModal(scrim.id); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal-scrim[open]').forEach(m => closeModal(m.id));
+  if (e.key.toLowerCase() === 'n' && !e.target.matches('input, textarea')) openComposer();
+});
+
+// ---- Settings wiring ---------------------------------------------------
+const showSaved = (() => {
+  let t; return () => {
+    const el = $('#saveIndicator'); el.classList.add('show');
+    clearTimeout(t); t = setTimeout(() => el.classList.remove('show'), 1200);
+  };
+})();
+
+$('#setEnabled').addEventListener('change', e => {
+  settings.enabled = e.target.checked; renderFeed(); showSaved();
+});
+$('#setTrack').addEventListener('change', e => {
+  settings.track_views = e.target.checked; showSaved();
+});
+$('#setNotify').addEventListener('change', () => showSaved());
+
+$('#segFeedSize').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#segFeedSize button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  settings.feed_height_pct = Number(b.dataset.val);
+  document.documentElement.style.setProperty('--feed-height', settings.feed_height_pct + '%');
+  showSaved();
+});
+$('#segSpeed').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#segSpeed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  settings.rotation_speed_s = Number(b.dataset.val);
+  document.documentElement.style.setProperty('--slide-duration', settings.rotation_speed_s + 's');
+  advance();
+  showSaved();
+});
+$('#muteChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const pressed = b.getAttribute('aria-pressed') === 'true';
+  b.setAttribute('aria-pressed', !pressed);
+  const team = b.dataset.team;
+  if (pressed) settings.muted_teams = settings.muted_teams.filter(t => t !== team);
+  else settings.muted_teams.push(team);
+  feedIndex = 0; renderFeed(); showSaved();
+});
+
+// ---- Theme picker (demo only — real app reads existing theme) ---------
+$('.theme-picker').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = b.dataset.themeSet;
+  document.documentElement.setAttribute('data-theme', t);
+  $$('.theme-picker button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+
+// ---- Top-bar handlers --------------------------------------------------
+$('#btnOpenComposer').addEventListener('click', openComposer);
+$('#btnOpenSettings').addEventListener('click', () => {
+  $('.settings-section').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+});
+
+// ---- Boot --------------------------------------------------------------
+document.documentElement.style.setProperty('--feed-height', settings.feed_height_pct + '%');
+document.documentElement.style.setProperty('--slide-duration', settings.rotation_speed_s + 's');
+renderFeed();
+
+setInterval(() => { renderFeed(); }, 60000);
+</script>
+</body>
+</html>
